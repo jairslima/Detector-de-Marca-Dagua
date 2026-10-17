@@ -1,0 +1,16 @@
+reporting:
+  disclaimer_version: "1.0.0"
+  disclaimer_pt_br: >-
+    Este resultado indica a presença, ausência ou incerteza de uma marca técnica
+    compatível com o detector e a configuração identificados no relatório. A
+    detecção da marca não constitui, isoladamente, prova de autoria humana ou
+    artificial, identidade do autor, fraude ou irregularidade. O resultado está
+    sujeito às limitações técnicas, estatísticas e operacionais do detector
+    utilizado.
+  forbidden_claims:
+    - "IA escreveu este texto"
+  applies_to:
+    - json
+    - cli
+    - web
+    - pdf

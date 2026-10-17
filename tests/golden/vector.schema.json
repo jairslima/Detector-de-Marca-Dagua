@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai-text-watermark-detector/golden-vector.schema.json",
+  "title": "AI Text Watermark Detector Golden Vector",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "input_hash_sha256",
+    "expected_status",
+    "expected_score_range",
+    "detector_version",
+    "tokenizer_version",
+    "watermark_profile",
+    "language",
+    "token_count",
+    "provenance"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "input_hash_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "expected_status": { "enum": ["detected", "not_detected", "uncertain"] },
+    "expected_score_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minimum", "maximum", "metric"],
+      "properties": {
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "metric": { "enum": ["z_score", "probability", "detector_score"] }
+      }
+    },
+    "detector_version": { "type": "string", "minLength": 1 },
+    "tokenizer_version": { "type": "string", "minLength": 1 },
+    "watermark_profile": { "type": ["string", "null"] },
+    "language": { "enum": ["pt-BR", "en"] },
+    "token_count": { "type": "integer", "minimum": 1 },
+    "length_class": { "enum": ["short", "long"] },
+    "normalization_profile": { "type": "string" },
+    "content_path": { "type": ["string", "null"] },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "source", "created_at", "license_or_authorization"],
+      "properties": {
+        "kind": { "enum": ["synthid_lab", "human", "boundary_case"] },
+        "source": { "type": "string", "minLength": 1 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "license_or_authorization": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

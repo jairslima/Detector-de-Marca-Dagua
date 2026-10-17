@@ -1,0 +1,11 @@
+{
+  "manifest_version": "1.0.0",
+  "status": "awaiting_corpus_generation",
+  "minimum_counts": {
+    "synthid_positive": 10,
+    "human_negative": 10
+  },
+  "required_languages": ["pt-BR", "en"],
+  "required_length_classes": ["short", "long"],
+  "vectors": []
+}
