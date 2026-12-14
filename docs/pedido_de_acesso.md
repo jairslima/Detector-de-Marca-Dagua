@@ -1,12 +1,12 @@
-# Rascunho: pedido de acesso aos detectores (enviar só se o Jair decidir)
+# Pedidos de acesso aos detectores
 
-Assunto: Request for access to your text watermark / provenance detection API
+Situação em 14/12/2026.
 
-I maintain a local, open-source style audit tool (AI Text Provenance Auditor) that checks
-verifiable provenance marks in text and produces signed audit reports. It does not classify
-authorship by writing style, never claims that a text was written by AI, sends text to a
-provider only with explicit per-run consent, and stores only hashes. I would like to add your
-official detector as one of the verification sources.
+| Provedor | Canal | Situação |
+|---|---|---|
+| OpenAI | https://openai.com/form/content-provenance-text-detector/ | enviado em 14/12/2026 como pesquisador independente; o programa é voltado a organizações acadêmicas e de pesquisa, então pode ser recusado |
+| Microsoft | e-mail para provenance-api-access@microsoft.com | rascunho no Gmail do Jair; falta o ID de assinatura Azure |
+| Anthropic | https://forms.gle/9tGA33hPJJwtHsMk9 | pendente: exige conta no Claude Console com papel Admin e o Organization ID |
+| Google | sem canal público para texto | aguardando |
 
-Could you tell me the eligibility requirements, terms of use, rate limits and data retention
-policy for access to the detection API?
+Base do texto: ferramenta pública (MIT), sem julgamento de autoria por estilo, envio ao provedor só com consentimento, apenas hashes armazenados, revisão humana de todo resultado, volume baixo.

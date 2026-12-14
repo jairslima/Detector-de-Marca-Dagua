@@ -1,6 +1,6 @@
 # AI Text Provenance Auditor by Jair Lima
 
-Auditor local de marcas verificáveis e proveniência de IA em texto. Evolução do "AI Text Watermark Detector" 0.1.0 (mesma pasta e repositório privado `jairslima/Detector-de-Marca-Dagua`). Versão 0.2.0, 14/12/2026.
+Auditor local de marcas verificáveis e proveniência de IA em texto. Evolução do "AI Text Watermark Detector" 0.1.0 (mesma pasta e repositório público `jairslima/Detector-de-Marca-Dagua`, público desde 14/12/2026). Versão 0.2.0, 14/12/2026.
 
 ## Stack
 
@@ -52,7 +52,6 @@ Auditoria de 14/12/2026: 0 alto, 0 médio; o único baixo (B406, `xml.sax.saxuti
 
 ## Próximos passos
 
-1. Pedir acesso aos detectores da Anthropic, OpenAI e Microsoft (decisão e formulário do Jair; rascunho em `docs/pedido_de_acesso.md`).
+1. Acesso aos detectores, ver `docs/pedido_de_acesso.md`: OpenAI enviado; Microsoft e Anthropic pendentes.
 2. Laboratório SynthID com perfil próprio (Gemma, fila do Colab) e calibração.
 3. Avaliar assinatura pós-quântica (ML-DSA-87) e carimbo de tempo de terceiro.
-4. Tornar o repositório público só com confirmação do Jair.
