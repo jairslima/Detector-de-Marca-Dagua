@@ -16,6 +16,7 @@ class PendingSynthIDDetector(Detector):
             status="unsupported",
             score=None,
             scope="known local watermark configuration",
+            provider="google",
             details={
                 "reason": "watermark_profile_not_configured",
                 "input_characters": len(text),

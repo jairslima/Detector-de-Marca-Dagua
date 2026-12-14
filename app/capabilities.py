@@ -1,22 +1,51 @@
 from __future__ import annotations
 
+from app.detectors.restricted import RESTRICTED
+
 CAPABILITIES = (
+    {
+        "provider": "mistral",
+        "detector_id": "mistral-official-api",
+        "status": "ready",
+        "evidence_level": "A",
+        "scope": "watermark de texto da Mistral (envio externo, com consentimento)",
+    },
+    {
+        "provider": "c2pa",
+        "detector_id": "c2pa-local",
+        "status": "ready",
+        "evidence_level": "B",
+        "scope": "Content Credentials em PDF e DOCX (local)",
+    },
     {
         "provider": "google",
         "detector_id": "google-synthid-local",
         "status": "configuration_required",
+        "evidence_level": "C",
         "scope": "known local watermark configuration",
     },
     {
-        "provider": "anthropic",
-        "detector_id": None,
-        "status": "waiting_for_public_spec",
-        "scope": "text watermark verification",
+        "provider": "local",
+        "detector_id": "file-metadata",
+        "status": "ready",
+        "evidence_level": "D",
+        "scope": "programa declarado nos metadados (indício)",
     },
     {
-        "provider": "openai",
-        "detector_id": None,
-        "status": "waiting_for_public_spec",
-        "scope": "text watermark verification",
+        "provider": "local",
+        "detector_id": "unicode-indicators",
+        "status": "ready",
+        "evidence_level": "E",
+        "scope": "caracteres invisíveis e homóglifos (indício)",
     },
+    *(
+        {
+            "provider": info.provider,
+            "detector_id": info.detector_id,
+            "status": info.status,
+            "evidence_level": "A",
+            "scope": info.reason,
+        }
+        for info in RESTRICTED
+    ),
 )

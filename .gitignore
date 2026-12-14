@@ -40,3 +40,6 @@ node_modules/
 *.7z
 .tmp*/
 Chave secreta*
+
+tests/golden/mistral/private/
+*.spec

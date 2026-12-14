@@ -1,0 +1,62 @@
+{
+  "manifest_version": "1.0.0",
+  "vectors": [
+    {
+      "id": "mistral-positive-en",
+      "content_path": "mistral-positive-en.txt",
+      "input_hash_sha256": "36e39b03ad65ad24314ac81a0435919e4adbb1e6208345f42fc5a08664c939a6",
+      "expected_status": "detected",
+      "observed_status": "detected",
+      "language": "en",
+      "words": 696,
+      "detector_version": "api-v1/watermarking/detect",
+      "raw_result_sha256": "3a6ecc529ac7b607d3f8fc6b070cc50ecf6a4f9cf8146c3aa59ebdd6a67d0a28",
+      "provenance": {
+        "kind": "mistral_generated",
+        "created_at": "2026-12-14T20:46:57+00:00",
+        "source": "API de chat da Mistral com watermarking=true",
+        "requested_model": "ministral-8b-latest",
+        "temperature": 1.0,
+        "prompt": "Write a story of about 900 words about a lighthouse keeper.",
+        "license_or_authorization": "gerado para este projeto"
+      }
+    },
+    {
+      "id": "mistral-positive-pt-br",
+      "content_path": "mistral-positive-pt-br.txt",
+      "input_hash_sha256": "fd4eec70113ea3caa310c96c64b874696548691e3a1c1acc377f07bfc21ebc0d",
+      "expected_status": "detected",
+      "observed_status": "detected",
+      "language": "pt-BR",
+      "words": 1139,
+      "detector_version": "api-v1/watermarking/detect",
+      "raw_result_sha256": "3a6ecc529ac7b607d3f8fc6b070cc50ecf6a4f9cf8146c3aa59ebdd6a67d0a28",
+      "provenance": {
+        "kind": "mistral_generated",
+        "created_at": "2026-12-14T20:47:01+00:00",
+        "source": "API de chat da Mistral com watermarking=true",
+        "requested_model": "ministral-8b-latest",
+        "temperature": 1.2,
+        "prompt": "Escreva em português do Brasil uma história de cerca de 900 palavras sobre um faroleiro. Texto corrido.",
+        "license_or_authorization": "gerado para este projeto"
+      }
+    },
+    {
+      "id": "mistral-human-pt-br",
+      "content_path": "private/mistral-human-pt-br.txt",
+      "input_hash_sha256": "9fa97f8b0ae60a245d3a250fb88297f594dd87c34b122aa5e8ac394cab318cf6",
+      "expected_status": "not_detected",
+      "observed_status": "not_detected",
+      "language": "pt-BR",
+      "words": 446,
+      "detector_version": "api-v1/watermarking/detect",
+      "raw_result_sha256": "aeace06b6daa1d38975792b0a455b4e5d838f0ed663dab1e9fd7aab1b55161b1",
+      "provenance": {
+        "kind": "human",
+        "created_at": "2026-12-14T20:47:03+00:00",
+        "source": "artigo do autor do projeto, arquivo anterior a 2025",
+        "license_or_authorization": "autor do projeto; conteúdo não versionado"
+      }
+    }
+  ]
+}
