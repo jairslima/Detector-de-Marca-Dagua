@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (14/12/2026)
+
+- Medição do detector de texto da Mistral em português (`tools/benchmark.py`, `benchmarks/`), citada no relatório.
+- A conclusão começa dizendo o que foi e o que não foi verificado.
+- Carimbo de tempo RFC 3161 opcional (Sigstore), conferido por `verificar-relatorio`.
+- Imagens, áudio e vídeo: Content Credentials local; no áudio, também a marca d'água da Mistral (com consentimento).
+- Assinante C2PA não confirmado passa a ser dito no relatório.
+- Extração de PDF religa as linhas quebradas pela diagramação (detecção em PDF de 20 para 26 em 36 na medição).
+- Segurança: leitura de PDF e C2PA em processo separado com limite de tempo; a API recusa arquivo que analisaria cortado.
+- README em inglês e em português.
+
 ## 0.2.0 (14/12/2026)
 
 - Renomeado para AI Text Provenance Auditor by Jair Lima.

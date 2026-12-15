@@ -189,19 +189,25 @@ class MistralDetector(Detector):
             details["reason"] = whole["watermarked_reason"]
         return self._result(status, details)
 
-    def content_credentials(self, document: Document) -> DetectionResult:
-        """Envia o arquivo PDF para a Mistral validar Content Credentials assinadas por ela."""
-        detector_id = "mistral-content-credentials"
+    def check_file(self, document: Document) -> list[DetectionResult]:
+        """Envia PDF ou áudio: Content Credentials (B) e, no áudio, a marca d'água (A)."""
+        credentials, watermark = "mistral-content-credentials", "mistral-audio-watermark"
+        ids = [credentials] + ([watermark] if document.kind == "audio" else [])
         if not self._api_key:
-            return self._result("access_required", {"reason": "MISTRAL_API_KEY não configurada"}, "B", detector_id)
+            return [
+                self._result("access_required", {"reason": "MISTRAL_API_KEY não configurada"}, "B", i) for i in ids
+            ]
+        mime = document.mime or "application/pdf"
         try:
-            answer = self._call(files={"file": ("document.pdf", document.data, "application/pdf")})
+            answer = self._call(files={"file": (document.name or "document.pdf", document.data, mime)})
         except MistralError as error:
-            return self._result("error", {"reason": str(error)}, "B", detector_id)
-        if answer["metadata_valid"] is True:
-            status = "detected"
-        elif answer["metadata_valid"] is False:
-            status = "uncertain"
-        else:
-            status = "not_detected"
-        return self._result(status, {"file_check": answer}, "B", detector_id)
+            return [self._result("error", {"reason": str(error)}, "B" if i == credentials else "A", i) for i in ids]
+        statuses = {True: "detected", False: "uncertain", None: "not_detected"}
+        results = [self._result(statuses[answer["metadata_valid"]], {"file_check": answer}, "B", credentials)]
+        if document.kind == "audio":
+            marks = {True: "detected", False: "not_detected", None: "uncertain"}
+            details: dict[str, object] = {"file_check": answer}
+            if answer["watermarked"] is None:
+                details["reason"] = answer["watermarked_reason"]
+            results.append(self._result(marks[answer["watermarked"]], details, "A", watermark))
+        return results

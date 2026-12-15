@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 import os
+from pathlib import Path
 import platform
 import uuid
 
@@ -25,6 +27,14 @@ from app.reporting import disclaimer, reporting_config
 
 AUDIT_VERSION = "1.0"
 EXTERNAL_PROVIDERS = ("mistral",)
+RELIABILITY_FILE = Path(__file__).resolve().parents[2] / "config" / "reliability.json"
+
+
+def load_reliability() -> dict | None:
+    try:
+        return json.loads(RELIABILITY_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def external_block_reason(require_environment: bool) -> str | None:
@@ -71,24 +81,33 @@ def audit(
 
     results: list[DetectionResult] = []
     consulted: list[str] = []
+    media = document.kind if document.is_media else None
+    sends_text = media is None
+    sends_file = document.kind in ("pdf", "audio")
     if "mistral" not in external:
-        results.append(_not_run("consulta externa não solicitada"))
-    elif reason := external_block_reason(require_environment):
-        results.append(_not_run(f"provedores externos desabilitados: {reason}"))
+        reason = "consulta externa não solicitada"
+    else:
+        blocked = external_block_reason(require_environment)
+        reason = f"provedores externos desabilitados: {blocked}" if blocked else None
+    if reason:
+        if sends_text:
+            results.append(_not_run(reason))
     else:
         detector = mistral or MistralDetector(load_api_key())
-        result = detector.detect_document(document)
-        results.append(result)
-        if result.status != "access_required":
+        answers = [detector.detect_document(document)] if sends_text else []
+        if sends_file:
+            answers += detector.check_file(document)
+        results.extend(answers)
+        if any(a.status != "access_required" for a in answers):
             consulted.append("mistral")
-            if document.kind == "pdf":
-                results.append(detector.content_credentials(document))
 
-    for local in (C2PADetector(), PendingSynthIDDetector(), MetadataDetector(), UnicodeDetector()):
-        results.append(local.detect_document(document))
-    results.extend(RestrictedDetector(info).detect(document.normalized) for info in RESTRICTED)
+    results.append(C2PADetector().detect_document(document))
+    if media is None:
+        for local in (PendingSynthIDDetector(), MetadataDetector(), UnicodeDetector()):
+            results.append(local.detect_document(document))
+        results.extend(RestrictedDetector(info).detect(document.normalized) for info in RESTRICTED)
 
-    pieces = segment(document.normalized)
+    pieces = [] if media else segment(document.normalized)
     report: dict[str, object] = {
         "audit_version": AUDIT_VERSION,
         "request_id": str(uuid.uuid4()),
@@ -107,7 +126,7 @@ def audit(
         },
         "privacy": {"external_providers_consulted": consulted, "content_persisted_locally": False},
         "detectors": [r.to_dict() for r in results],
-        "conclusion": conclude(results),
+        "conclusion": conclude(results, media, load_reliability()),
         "disclaimer": disclaimer(),
         "disclaimer_version": str(reporting_config()["disclaimer_version"]),
     }

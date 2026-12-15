@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-text-provenance-auditor-by-jair-lima"
-version = "0.2.0"
+version = "0.3.0"
 description = "Auditor local de marcas verificáveis e proveniência de IA em texto"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -19,6 +19,7 @@ dependencies = [
   "python-docx>=1.1,<2",
   "python-multipart>=0.0.20",
   "reportlab>=4",
+  "rfc3161-client>=1.0",
   "pydantic>=2.11,<3",
   "PyYAML>=6,<7",
   "uvicorn>=0.35,<1"

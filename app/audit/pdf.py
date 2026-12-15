@@ -57,8 +57,8 @@ def render_pdf(report: dict) -> bytes:
                 ["Arquivo", source["file_name"] or "(texto colado)"],
                 ["Caracteres / palavras", f"{source['characters']} / {source['words']}"],
                 ["SHA-256 original", source["sha256_original"]],
-                ["SHA-256 extraído", source["sha256_extracted"]],
-                ["SHA-256 normalizado", source["sha256_normalized"]],
+                ["SHA-256 extraído", source["sha256_extracted"] or "não se aplica"],
+                ["SHA-256 normalizado", source["sha256_normalized"] or "não se aplica"],
                 ["Normalização", report["processing"]["normalization"]],
                 ["Segmentação", f"{report['processing']['segmentation']['version']} ({report['processing']['segmentation']['count']} segmento(s))"],
                 ["Provedores externos consultados", ", ".join(report["privacy"]["external_providers_consulted"]) or "nenhum"],
@@ -101,6 +101,12 @@ def render_pdf(report: dict) -> bytes:
                 ["SHA-256 do relatório", integrity["report_sha256"]],
                 ["Assinatura (Ed25519)", integrity["signature"]],
                 ["Impressão digital da chave", integrity["key_fingerprint_sha256"]],
+                [
+                    "Carimbo de tempo (RFC 3161)",
+                    f"{integrity['timestamp']['time']} por {integrity['timestamp']['authority']}"
+                    if integrity.get("timestamp")
+                    else "sem carimbo de terceiro",
+                ],
             ],
             [45 * mm, 129 * mm],
         ),

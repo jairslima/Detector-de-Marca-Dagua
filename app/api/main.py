@@ -71,6 +71,8 @@ def verify(request: VerifyTextRequest) -> dict[str, object]:
 @app.post("/v1/verify/file")
 def verify_file(file: UploadFile = File(...), external: list[str] = Form(default=[])) -> dict[str, object]:
     data = file.file.read(MAX_FILE_BYTES + 1)
+    if len(data) > MAX_FILE_BYTES:  # mídia aceita mais que isso fora da API: nunca analisar cortado
+        raise HTTPException(status_code=413, detail="arquivo acima de 20 MB; use a linha de comando")
     try:
         return audit(from_bytes(data, file.filename or ""), tuple(external))
     except ValueError as error:

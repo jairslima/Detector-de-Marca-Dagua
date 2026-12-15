@@ -17,6 +17,8 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
+from app.audit.timestamp import TimestampError, check_token
+
 MAX_REPORT_BYTES = 10 * 1024 * 1024
 KEY_FILE = "signing_key.pem"
 
@@ -121,11 +123,29 @@ def verify_report(data: bytes, expected_fingerprint: str | None = None) -> dict[
     except (InvalidSignature, ValueError):
         return _fail("assinatura inválida")
 
+    stamped_at = None
+    stamp = integrity.get("timestamp")
+    if stamp is not None:
+        try:
+            stamped_at = check_token(base64.b64decode(stamp["token"], validate=True), signature)
+        except TimestampError as error:
+            return _fail(str(error))
+        except (ValueError, KeyError, TypeError):
+            return _fail("carimbo de tempo ilegível")
+        if stamped_at != stamp.get("time"):
+            return _fail("o horário do carimbo foi alterado")
+
     expected = (expected_fingerprint or local_fingerprint()).lower().strip()
     if declared_print != expected:
         return {
             "valid": False,
             "reason": "assinatura íntegra, mas de uma chave diferente da esperada",
             "key_fingerprint_sha256": declared_print,
+            "timestamp": stamped_at,
         }
-    return {"valid": True, "reason": "íntegro e assinado pela chave esperada", "key_fingerprint_sha256": declared_print}
+    return {
+        "valid": True,
+        "reason": "íntegro e assinado pela chave esperada",
+        "key_fingerprint_sha256": declared_print,
+        "timestamp": stamped_at,
+    }

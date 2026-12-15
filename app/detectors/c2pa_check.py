@@ -7,6 +7,7 @@ import json
 
 from app.detectors.base import DetectionResult, Detector
 from app.ingest.extract import Document, sha256
+from app.isolate import run_isolated
 
 MIME = {
     "pdf": "application/pdf",
@@ -14,6 +15,21 @@ MIME = {
 }
 # Valores IPTC de digitalSourceType que declaram geração por modelo.
 AI_SOURCE_TYPES = ("trainedAlgorithmicMedia", "compositeWithTrainedAlgorithmicMedia")
+TIMEOUT_SECONDS = 30.0
+
+
+def read_manifest(mime: str, data: bytes) -> dict | None:
+    """Roda no processo filho."""
+    from c2pa import Context, Reader
+
+    # O arquivo analisado não pode fazer o programa acessar a rede: um manifesto remoto
+    # ou um endereço OCSP escrito nele avisaria um terceiro de que foi analisado.
+    with Context.from_dict({"verify": {"remote_manifest_fetch": False, "ocsp_fetch": False}}) as context:
+        reader = Reader.try_create(mime, io.BytesIO(data), context=context)
+        if reader is None:
+            return None
+        with reader:
+            return json.loads(reader.json())
 
 
 class C2PADetector(Detector):
@@ -45,27 +61,20 @@ class C2PADetector(Detector):
         return self._result("unsupported", {"reason": "texto puro não carrega manifesto C2PA"})
 
     def _read(self, document: Document) -> dict | None:
-        from c2pa import Context, Reader
-
-        # O arquivo analisado não pode fazer o programa acessar a rede: um manifesto remoto
-        # ou um endereço OCSP escrito nele avisaria um terceiro de que foi analisado.
-        context = Context.from_dict({"verify": {"remote_manifest_fetch": False, "ocsp_fetch": False}})
-        with context:
-            reader = Reader.try_create(MIME[document.kind], io.BytesIO(document.data), context=context)
-            if reader is None:
-                return None
-            with reader:
-                return json.loads(reader.json())
+        mime = document.mime or MIME[document.kind]
+        return run_isolated(read_manifest, (mime, document.data), TIMEOUT_SECONDS)
 
     def detect_document(self, document: Document) -> DetectionResult:
-        if document.kind not in MIME:
+        if document.mime is None and document.kind not in MIME:
             return self.detect(document.normalized)
         try:
             store = self._read(document)
         except Exception as error:  # biblioteca nativa: qualquer falha vira resultado, não queda
             if "remote" in str(error).lower():
                 return self._result("uncertain", {"reason": "o arquivo aponta manifesto remoto, que não é buscado"})
-            return self._result("error", {"reason": f"manifesto ilegível ({type(error).__name__})"})
+            if getattr(error, "name", "") in ("Timeout", "Crash"):
+                return self._result("error", {"reason": str(error)})
+            return self._result("error", {"reason": f"manifesto ilegível ({getattr(error, 'name', type(error).__name__)})"})
         if store is None:
             return self._result("not_detected", {"reason": "arquivo sem manifesto C2PA"})
         serialized = json.dumps(store, sort_keys=True, ensure_ascii=False)
@@ -77,6 +86,8 @@ class C2PADetector(Detector):
             "claim_generator": str(active.get("claim_generator") or "")[:120] or None,
             "issuer": str((active.get("signature_info") or {}).get("issuer") or "")[:120] or None,
             "declares_ai_generation": declares_ai,
+            # "Valid" só diz que o arquivo confere com a assinatura; qualquer um pode assinar.
+            "signer_trusted": validation.lower() == "trusted",
             "manifest_sha256": sha256(serialized),
         }
         if validation.lower() not in ("valid", "trusted"):

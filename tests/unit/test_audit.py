@@ -33,7 +33,8 @@ def test_report_is_private_and_honest(caplog: pytest.LogCaptureFixture) -> None:
     payload = serialize(report).decode("utf-8")
     assert "frase-unica-9c41" not in payload and "frase-unica-9c41" not in caplog.text
     assert b"frase-unica-9c41" not in render_pdf(report)
-    assert report["conclusion"]["headline"] == NO_MARK
+    assert report["conclusion"]["finding"] == NO_MARK
+    assert report["conclusion"]["headline"].startswith("Verificado: nenhuma marca de provedor. NÃO verificado:")
     assert report["privacy"]["external_providers_consulted"] == []
     assert statuses(report)["mistral-official-api"] == "not_run"
     assert statuses(report)["anthropic-claude"] == "access_required"
@@ -51,7 +52,8 @@ def test_external_call_needs_environment_permission(monkeypatch: pytest.MonkeyPa
     report = audit(from_text("texto"), ("mistral",), mistral=detector)
     assert len(seen) == 1 and report["privacy"]["external_providers_consulted"] == ["mistral"]
     assert report["conclusion"]["strongest_level"] == "A"
-    assert report["conclusion"]["headline"] == "Evidência A: marca d'água oficial Mistral detectada."
+    assert report["conclusion"]["finding"] == "Evidência A: marca d'água oficial Mistral detectada."
+    assert report["conclusion"]["headline"].startswith("Verificado: marca de texto Mistral. NÃO verificado: marca de texto Claude")
 
 
 def test_interface_consent_respects_explicit_lock(monkeypatch: pytest.MonkeyPatch) -> None:

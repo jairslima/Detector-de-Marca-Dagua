@@ -1,65 +1,83 @@
 # AI Text Provenance Auditor by Jair Lima
 
-Verifica **marcas técnicas verificáveis** de IA em texto e gera um relatório auditável (JSON assinado e PDF).
+[Português](README.pt-BR.md)
 
-Não julga autoria pelo estilo e não afirma que um texto foi escrito por IA. Um resultado positivo indica que foi encontrada uma marca compatível com o detector identificado no relatório. A ausência de marca **não prova autoria humana**.
+Checks text, documents, images and audio for **verifiable technical marks** of AI generation and produces an auditable report (signed JSON and PDF).
 
-## O que é verificado
+It does not judge authorship by writing style and never claims that "AI wrote this". A positive result means a mark was found by the detector named in the report. **The absence of a mark does not prove human authorship.** Every conclusion starts by listing what was verified and what was not.
 
-| Nível | Verificação | Situação |
+The interface and reports are in Brazilian Portuguese.
+
+## What is checked
+
+| Level | Check | Status |
 |---|---|---|
-| A | Detector oficial da Mistral (envio externo, com consentimento) | funciona |
-| A | Claude, OpenAI, Microsoft | exige acesso do provedor |
-| A | Gemini (texto) | aguardando provedor |
-| B | Content Credentials (C2PA) em PDF e DOCX | funciona, local |
-| C | SynthID com perfil próprio | laboratório ainda não configurado |
-| D | Programa declarado nos metadados do arquivo | indício |
-| E | Caracteres invisíveis e homóglifos | indício |
+| A | Mistral official detector, text and audio (sends content out, with consent) | works |
+| A | Claude, OpenAI, Microsoft | requires provider access |
+| A | Gemini (text) | waiting for the provider |
+| B | Content Credentials (C2PA) in PDF, DOCX, images, audio and video | works, local |
+| C | SynthID with your own profile | not configured yet |
+| D | Software declared in file metadata | indicator only |
+| E | Invisible characters and homoglyphs | indicator only |
 
-Entradas: texto colado, TXT, MD, DOCX e PDF (até 20 MB e 500 mil caracteres).
+Inputs: pasted text, TXT, MD, DOCX, PDF (up to 20 MB and 500,000 characters), images, audio and video (up to 100 MB).
 
-## Uso
+No program can currently detect Claude or Gemini text marks without access granted by those providers.
 
-Interface gráfica: atalho **AI Text Provenance Auditor by Jair Lima**. Marque a caixa da Mistral somente se o texto puder sair do computador.
+## How reliable is the text detector?
 
-Linha de comando (o envio externo exige as duas variáveis e a opção `--externo`):
+We measured the Mistral detector on Portuguese texts (14 December 2026): it found the mark in 27 of 36 marked texts of about 800 words (5 of 12 at temperature 0.7, 12 of 12 at 1.2), in 9 of 36 when cut to 400 words, and reported no mark in any of 57 unmarked texts. A negative result therefore says little, especially for short texts. Numbers and conditions are in [benchmarks/README.md](benchmarks/README.md); `tools/benchmark.py` reproduces the measurement.
+
+## Download
+
+Windows executables are on the [releases page](https://github.com/jairslima/Detector-de-Marca-Dagua/releases). They are not code-signed, so Windows SmartScreen may warn you. You can also build them from source.
+
+## Usage
+
+Graphical interface: run `AI Text Provenance Auditor by Jair Lima.exe`. Tick the Mistral box only if the content may leave your computer.
+
+Command line (external checks require both variables and the `--externo` option):
 
 ```powershell
 $env:CONFIDENTIAL_MODE = 'false'
 $env:ALLOW_EXTERNAL_PROVIDERS = 'true'
-aiwm verificar documento.pdf --externo mistral --json auditoria.json --pdf auditoria.pdf
-aiwm verificar-relatorio auditoria.json
-aiwm chave          # impressão digital da sua chave de assinatura
+aiwm verificar document.pdf --externo mistral --carimbo --json audit.json --pdf audit.pdf
+aiwm verificar-relatorio audit.json
+aiwm chave          # fingerprint of your signing key
 aiwm capacidades
-aiwm servir         # API em 127.0.0.1:8000, sem autenticação, só para este computador
+aiwm servir         # API on 127.0.0.1:8000, no authentication, this computer only
 ```
 
-A chave da Mistral é lida de `MISTRAL_API_KEY` ou de `%USERPROFILE%\.api_keys\credentials.env`.
+The Mistral key is read from `MISTRAL_API_KEY` or from `%USERPROFILE%\.api_keys\credentials.env`.
 
-## Limites que é preciso conhecer
+`--carimbo` adds an RFC 3161 timestamp from the public [Sigstore](https://www.sigstore.dev/) authority. Only a hash of the report signature is sent. It shows a third party that the report already existed at that time.
 
-- A marca d'água é estatística: há falsos negativos e falsos positivos. Em testes de 14/12/2026, textos de centenas de tokens gerados com marca e temperatura 0,7 deram `false`; com temperatura 1,0 ou mais, deram `true`.
-- Textos curtos (menos de cerca de 200 tokens), paráfrase, tradução e edição enfraquecem o sinal.
-- Só a marca dos serviços hospedados pela Mistral é reconhecida.
-- A assinatura do relatório prova que ele não mudou desde a emissão por quem tem a chave. Não é carimbo de tempo de terceiro nem certificado ICP-Brasil. Para que outra pessoa confira, entregue a ela a impressão digital (`aiwm chave`) por um canal separado e use `--impressao-digital`.
+## Limits you should know
 
-## Segurança
+- Watermarks are statistical: false negatives and false positives happen.
+- Short texts, low generation temperature, paraphrase, translation and editing weaken the signal.
+- Only marks from services hosted by Mistral are recognised.
+- A valid C2PA signature from an unknown signer proves the file matches that signature, not who signed it. The report says when the signer is not confirmed.
+- The report signature proves it has not changed since it was issued by whoever holds the key. It is not a legal digital certificate. For others to check it, give them your key fingerprint (`aiwm chave`) through a separate channel and use `--impressao-digital`.
 
-- Nada do texto analisado é gravado nem registrado em log; o relatório guarda hashes e contagens (e o nome do arquivo).
-- Sem consentimento explícito, nada sai do computador. Arquivos analisados não conseguem fazer o programa acessar URLs (manifesto C2PA remoto e OCSP desligados).
-- DOCX com conteúdo descompactado excessivo, arquivos grandes e PDFs protegidos são recusados. A extração de PDF e a leitura de C2PA não têm limite de tempo próprio: não use o programa como serviço exposto.
-- A chave privada de assinatura fica em `%APPDATA%\AIProvenanceAuditor\`, sem senha. Quem tiver acesso ao seu usuário do Windows pode assinar em seu nome.
-- A API não tem autenticação: escuta só em 127.0.0.1 e recusa outras origens.
+## Security
 
-## Desenvolvimento
+- The analysed content is never stored or logged; the report keeps hashes, counts and the file name.
+- Without explicit consent nothing is sent out. The one exception you opt into with `--carimbo` sends only a hash.
+- Analysed files cannot make the program access URLs (remote C2PA manifests and OCSP are disabled).
+- PDF and C2PA parsing run in a separate process that is killed after a time limit. DOCX files with excessive uncompressed content, oversized files and protected PDFs are refused.
+- The private signing key is stored in `%APPDATA%\AIProvenanceAuditor\` without a password. Anyone with access to your Windows account can sign as you.
+- The API has no authentication: it listens on 127.0.0.1 only and refuses other origins. Do not expose it as a service.
+
+## Development
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock
 .venv\Scripts\python -m pip install -e . --no-deps
-.venv\Scripts\python -m pytest            # sem rede
-$env:AIWM_LIVE='1'; .venv\Scripts\python -m pytest   # inclui a API real da Mistral
-.\build.cmd                               # gera os dois .exe em dist\
+.venv\Scripts\python -m pytest            # offline
+$env:AIWM_LIVE='1'; .venv\Scripts\python -m pytest   # includes the real APIs
+.\build.cmd                               # builds both .exe files in dist\
 ```
 
-Continuidade do projeto: `PROJECT.md`. Licença: MIT.
+Project continuity notes (Portuguese): `PROJECT.md`. License: MIT.

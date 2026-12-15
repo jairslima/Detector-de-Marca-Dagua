@@ -98,3 +98,7 @@ Fontes normativas e de provedores devem ser revisadas mensalmente. Toda mudanca 
 Níveis de evidência: A, detector oficial do provedor; B, prova criptográfica (C2PA); C, detector compatível com configuração conhecida; D, metadado ou classificador independente; E, heurística. Níveis D e E são indícios e nunca entram como marca detectada.
 
 Deixa de valer o item 4 de "Fora do escopo" quanto à Mistral, que tem endpoint oficial. Envio externo exige consentimento (ver PROJECT.md, decisão 2).
+
+## Adendo 0.3.0 (14/12/2026)
+
+Toda conclusão declara a cobertura (o que foi e o que não foi verificado). Carimbo de tempo de terceiro é opcional e envia só um hash. Imagem, áudio e vídeo entram para Content Credentials; áudio pode ir ao detector da Mistral com consentimento. A confiabilidade citada no relatório vem de medição própria versionada em `benchmarks/`.

@@ -11,6 +11,7 @@ from app import PRODUCT_NAME
 from app.audit.chain import EXTERNAL_PROVIDERS, audit
 from app.audit.pdf import render_pdf
 from app.audit.sign import MAX_REPORT_BYTES, local_fingerprint, serialize, verify_report
+from app.audit.timestamp import TimestampError, add_timestamp
 from app.capabilities import CAPABILITIES
 from app.ingest.extract import from_file, from_text
 from app.service import verify_text
@@ -21,7 +22,7 @@ def parser() -> argparse.ArgumentParser:
     commands = root.add_subparsers(dest="command", required=True)
 
     check = commands.add_parser("verificar", help="Audita um arquivo ou texto e assina o relatório")
-    check.add_argument("arquivo", nargs="?", type=Path, help="TXT, MD, DOCX ou PDF")
+    check.add_argument("arquivo", nargs="?", type=Path, help="TXT, MD, DOCX, PDF, imagem, áudio ou vídeo")
     check.add_argument("--texto")
     check.add_argument(
         "--externo", action="append", default=[], choices=EXTERNAL_PROVIDERS,
@@ -29,6 +30,7 @@ def parser() -> argparse.ArgumentParser:
     )
     check.add_argument("--json", type=Path, dest="json_path", help="grava o relatório assinado")
     check.add_argument("--pdf", type=Path, dest="pdf_path", help="grava o relatório em PDF")
+    check.add_argument("--carimbo", action="store_true", help="carimbo de tempo de terceiro (envia só um hash)")
 
     report = commands.add_parser("verificar-relatorio", help="Confere hash e assinatura de um relatório")
     report.add_argument("relatorio", type=Path)
@@ -59,13 +61,20 @@ def _check(args: argparse.Namespace) -> int:
         raise ValueError("A saída não pode sobrescrever o arquivo analisado")
     document = from_text(args.texto) if args.texto is not None else from_file(args.arquivo)
     report = audit(document, tuple(args.externo))
+    code = 0
+    if args.carimbo:
+        try:
+            report = add_timestamp(report)
+        except TimestampError as error:
+            _print({"aviso": f"relatório gerado SEM carimbo: {error}"}, sys.stderr)
+            code = 3
     if args.json_path:
         args.json_path.write_bytes(serialize(report))
     if args.pdf_path:
         args.pdf_path.write_bytes(render_pdf(report))
     if not outputs:
         sys.stdout.write(serialize(report).decode("utf-8"))
-        return 0
+        return code
     _print(
         {
             "conclusao": report["conclusion"]["headline"],
@@ -74,7 +83,7 @@ def _check(args: argparse.Namespace) -> int:
             "arquivos": [str(p) for p in outputs],
         }
     )
-    return 0
+    return code
 
 
 def main(argv: list[str] | None = None) -> int:

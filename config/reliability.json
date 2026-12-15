@@ -1,0 +1,17 @@
+{
+  "measured_on": "14/12/2026",
+  "models": [
+    "ministral-14b-latest",
+    "ministral-8b-latest"
+  ],
+  "marked_full": {
+    "total": 36,
+    "detected": 27,
+    "uncertain": 0
+  },
+  "unmarked": {
+    "total": 57,
+    "detected": 0,
+    "uncertain": 0
+  }
+}

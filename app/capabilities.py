@@ -11,11 +11,18 @@ CAPABILITIES = (
         "scope": "watermark de texto da Mistral (envio externo, com consentimento)",
     },
     {
+        "provider": "mistral",
+        "detector_id": "mistral-audio-watermark",
+        "status": "ready",
+        "evidence_level": "A",
+        "scope": "watermark de áudio da Mistral (envio externo, com consentimento)",
+    },
+    {
         "provider": "c2pa",
         "detector_id": "c2pa-local",
         "status": "ready",
         "evidence_level": "B",
-        "scope": "Content Credentials em PDF e DOCX (local)",
+        "scope": "Content Credentials em PDF, DOCX, imagem, áudio e vídeo (local)",
     },
     {
         "provider": "google",

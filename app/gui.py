@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 from pathlib import Path
 import sys
 import threading
@@ -12,7 +13,8 @@ from app import PRODUCT_NAME, __version__
 from app.audit.chain import audit, external_block_reason
 from app.audit.pdf import STATUS_PT, render_pdf
 from app.audit.sign import serialize, verify_report
-from app.ingest.extract import IngestError, from_file, from_text
+from app.audit.timestamp import TimestampError, add_timestamp
+from app.ingest.extract import MEDIA_TYPES, SUPPORTED_SUFFIXES, IngestError, from_file, from_text
 
 
 class AuditorApp(tk.Tk):
@@ -25,6 +27,7 @@ class AuditorApp(tk.Tk):
         self.file_path: Path | None = None
         self._outcome: tuple[str, object] | None = None
         self.use_mistral = tk.BooleanVar(value=False)
+        self.use_timestamp = tk.BooleanVar(value=False)
         self.source = tk.StringVar(value="Texto colado abaixo")
         self._build()
 
@@ -47,8 +50,13 @@ class AuditorApp(tk.Tk):
 
         ttk.Checkbutton(
             frame,
-            text="Consultar o detector oficial da Mistral (ENVIA o texto para a Mistral)",
+            text="Consultar o detector oficial da Mistral (ENVIA o texto ou arquivo para a Mistral)",
             variable=self.use_mistral,
+        ).pack(anchor="w")
+        ttk.Checkbutton(
+            frame,
+            text="Carimbo de tempo de terceiro (envia só um hash ao Sigstore)",
+            variable=self.use_timestamp,
         ).pack(anchor="w")
 
         actions = ttk.Frame(frame)
@@ -76,7 +84,11 @@ class AuditorApp(tk.Tk):
         self.pdf_button.configure(state="disabled")
 
     def choose_file(self) -> None:
-        chosen = filedialog.askopenfilename(filetypes=[("Documentos", "*.txt *.md *.docx *.pdf")])
+        documents = " ".join(f"*{s}" for s in SUPPORTED_SUFFIXES)
+        media = " ".join(f"*{s}" for s in MEDIA_TYPES)
+        chosen = filedialog.askopenfilename(
+            filetypes=[("Documentos", documents), ("Imagem, áudio e vídeo", media)]
+        )
         if chosen:
             self.load_file(Path(chosen))
 
@@ -105,7 +117,7 @@ class AuditorApp(tk.Tk):
                 return
             if not messagebox.askyesno(
                 PRODUCT_NAME,
-                "O texto será ENVIADO à Mistral.\n\nNão envie dados confidenciais, da igreja ou de contabilidade.\n\nContinuar?",
+                "O texto ou arquivo será ENVIADO à Mistral.\n\nNão envie dados confidenciais, da igreja ou de contabilidade.\n\nContinuar?",
             ):
                 return
             external = ("mistral",)
@@ -115,11 +127,20 @@ class AuditorApp(tk.Tk):
         self.verify_button.configure(state="disabled")
         self.show("Verificando...")
         self._outcome = None
+        stamp = self.use_timestamp.get()
 
         def work() -> None:
             try:
                 document = from_file(path) if path else from_text(text)
-                self._outcome = ("ok", audit(document, external, require_environment=False))
+                report = audit(document, external, require_environment=False)
+                if stamp:
+                    try:
+                        report = add_timestamp(report)
+                    except TimestampError as error:
+                        report_warning = f"SEM carimbo de tempo: {error}\n\n"
+                        self._outcome = ("ok", report, report_warning)
+                        return
+                self._outcome = ("ok", report)
             except (IngestError, OSError, ValueError) as error:
                 self._outcome = ("error", str(error))
             except Exception as error:  # a janela nunca pode ficar presa em "Verificando..."
@@ -133,7 +154,7 @@ class AuditorApp(tk.Tk):
         if self._outcome is None:
             self.after(100, self._poll)
             return
-        kind, value = self._outcome
+        kind, value, *warning = self._outcome
         self.verify_button.configure(state="normal")
         if kind == "error":
             self.show(f"Erro: {value}")
@@ -141,7 +162,7 @@ class AuditorApp(tk.Tk):
         self.report = value  # type: ignore[assignment]
         self.json_button.configure(state="normal")
         self.pdf_button.configure(state="normal")
-        self.show(summary(self.report))
+        self.show("".join(warning) + summary(self.report))
 
     def _save(self, extension: str, label: str, content: bytes) -> None:
         chosen = filedialog.asksaveasfilename(
@@ -176,7 +197,9 @@ class AuditorApp(tk.Tk):
         except (OSError, ValueError) as error:
             self.show(f"Erro: {error}")
             return
-        self.show(f"{'OK' if outcome['valid'] else 'FALHA'}: {outcome['reason']}")
+        stamped = outcome.get("timestamp")
+        extra = f"\nCarimbo de tempo: {stamped}" if stamped else "\nSem carimbo de tempo de terceiro."
+        self.show(f"{'OK' if outcome['valid'] else 'FALHA'}: {outcome['reason']}" + (extra if outcome["valid"] else ""))
 
 
 def summary(report: dict) -> str:
@@ -186,7 +209,12 @@ def summary(report: dict) -> str:
         reason = d["details"].get("reason")
         line = f"  [{d['evidence_level']}] {d['detector_id']}: {STATUS_PT.get(d['status'], d['status'])}"
         lines.append(f"{line} ({reason})" if reason else line)
-    lines += ["", f"SHA-256 do texto: {report['input']['sha256_normalized']}", "", report["disclaimer"]]
+    source = report["input"]
+    lines += ["", f"SHA-256 do arquivo ou texto: {source['sha256_original']}"]
+    stamp = report["integrity"].get("timestamp")
+    if stamp:
+        lines.append(f"Carimbo de tempo: {stamp['time']} ({stamp['authority']})")
+    lines += ["", report["disclaimer"]]
     return "\n".join(lines)
 
 
@@ -207,6 +235,7 @@ def selftest(directory: Path) -> int:
 
 
 def main() -> int:
+    multiprocessing.freeze_support()
     if len(sys.argv) == 3 and sys.argv[1] == "--selftest":
         return selftest(Path(sys.argv[2]))
     AuditorApp().mainloop()
