@@ -63,6 +63,6 @@ Auditoria de 14/12/2026: 0 alto, 0 médio; o único baixo (B406, `xml.sax.saxuti
 
 ## Próximos passos
 
-1. Acesso aos detectores, ver `docs/pedido_de_acesso.md`: OpenAI enviado; Microsoft e Anthropic pendentes.
+1. Acesso aos detectores, ver `docs/pedido_de_acesso.md`: OpenAI enviado (resposta por e-mail); Microsoft parada (rascunho no Gmail, o Jair não usa Azure); Anthropic descartada em 15/12/2026 (exige organização no Console, o Jair não usa a API). Retomar só a pedido.
 2. Laboratório SynthID com perfil próprio (Gemma, fila do Colab) e calibração.
 3. Avaliar assinatura pós-quântica (ML-DSA-87).
